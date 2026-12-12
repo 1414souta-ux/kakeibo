@@ -309,7 +309,7 @@ function defaultCfg(){
   const cats=out.map((n,i)=>({id:'c'+i,name:n,color:PALETTE[i%PALETTE.length],type:'out',budget:0}))
     .concat(inc.map((n,i)=>({id:'i'+i,name:n,color:['#2B8A63','#3AA0B8','#7D8B2E'][i],type:'in',budget:0})));
   return {v:2,members:[{id:'a',name:'そうた'},{id:'b',name:'パートナー'}],ratio:50,categories:cats,
-    methods:['三井住友NL','PayPay','現金'],fixed:[],skip:[],defaultShare:'s',privateIncome:true,askStores:['Amazon','楽天','イオン','ドン・キホーテ','ドンキ','イトーヨーカドー','コストコ','ららぽーと','ルミネ','無印','MUJIRUSHIRYOHIN','ドッグウッドプラザ','二子玉川ライズ','高島屋','Square','IKEA','グランスタ','BIGBOX'],
+    methods:['三井住友NL','PayPay','現金'],fixed:[],skip:[],defaultShare:'s',privateIncome:true,sharedOnly:true,askStores:['Amazon','楽天','イオン','ドン・キホーテ','ドンキ','イトーヨーカドー','コストコ','ららぽーと','ルミネ','無印','MUJIRUSHIRYOHIN','ドッグウッドプラザ','二子玉川ライズ','高島屋','Square','IKEA','グランスタ','BIGBOX'],
     prepaid:['ANA WEB','全日本空輸','日本航空','JAL','じゃらん','楽天トラベル','Booking.com','Agoda','Expedia','一休','JTB','エアトリ','ホテル','TICKETPLUS','チケット','ぴあ','イープラス'],
     rules:[{kw:'スターバックス',cat:'c2'},{kw:'タリーズ',cat:'c2'},{kw:'coffee',cat:'c2'},{kw:'コーヒー',cat:'c2'},{kw:'珈琲',cat:'c2'},{kw:'セブン',cat:'c0'},{kw:'ファミリーマート',cat:'c0'},{kw:'ローソン',cat:'c0'},{kw:'東急ストア',cat:'c0'},{kw:'TOKYU STORE',cat:'c0'},{kw:'Tokyu Food Show',cat:'c0'},{kw:'ベルクス',cat:'c0'},{kw:'PASMO',cat:'c4'},{kw:'パスモ',cat:'c4'},{kw:'東急線',cat:'c4'},{kw:'JR',cat:'c4'},{kw:'Luup',cat:'c4'},{kw:'ダイソー',cat:'c3'},{kw:'CDエナジー',cat:'c6'},{kw:'水道局',cat:'c6'},{kw:'Netflix',cat:'c8'},{kw:'ネットフリックス',cat:'c8'},{kw:'Spotify',cat:'c8'},{kw:'APPLE COM BILL',cat:'c8'},{kw:'Amazonプライム',cat:'c8'},{kw:'チケットぴあ',cat:'c9'},{kw:'109シネマズ',cat:'c9'},{kw:'Fanplus',cat:'c9'},{kw:'アスウェル',cat:'c9'},{kw:'エニタイム',cat:'c9'},{kw:'ZOZOTOWN',cat:'c11'},{kw:'ジーユー',cat:'c11'},{kw:'JAL国内線',cat:'c13'},{kw:'ANA WEB',cat:'c13'},{kw:'ホテル',cat:'c13'},{kw:'PERCUT',cat:'c11'},{kw:'AF二子玉川',cat:'c9'},{kw:'イオンフードスタイル',cat:'c0'},{kw:'Suica',cat:'c4'},{kw:'クリニック',cat:'c12'},{kw:'デンタル',cat:'c12'},{kw:'歯科',cat:'c12'},{kw:'シネマ',cat:'c9'},{kw:'ピカデリー',cat:'c9'},{kw:'映画ランド',cat:'c9'},{kw:'イープラス',cat:'c9'},{kw:'ポケモンセンター',cat:'c9'},{kw:'サイゼリヤ',cat:'c1'},{kw:'タイムデザイン',cat:'c13'},{kw:'TokyuStore',cat:'c0'},{kw:'ゾゾタウン',cat:'c11'},{kw:'八百五商店',cat:'c0'}]};
 }
@@ -331,9 +331,11 @@ const nz=s=>String(s==null?'':s).normalize('NFKC').toLowerCase();
 const isAsk=t=>{const s=nz(t.store);return !!s&&(S.cfg.askStores||[]).some(k=>k&&s.includes(nz(k)))};
 const mname=id=>(S.cfg.members.find(m=>m.id===id)||{name:'?'}).name;
 const other=id=>id==='a'?'b':'a';
-const pass=(t,f)=>f==='all'||(f==='shared'&&t.share==='s')||(f==='mine'&&t.share==='p'&&t.payer===S.me);
+// 共有だけ表示（設定でオン/オフ。ふたり共通）: 個人の支出は画面と集計から外す。記録そのものは消さない
+const SO=()=>!!(S.cfg&&S.cfg.sharedOnly);
+const pass=(t,f)=>SO()||f==='all'||(f==='shared'&&t.share==='s')||(f==='mine'&&t.share==='p'&&t.payer===S.me);
 // 収入（設定による）と、相手の個人の支出は、本人の端末にしか表示しない
-const vis=t=>!(S.cfg.privateIncome&&t.type==='in'&&t.payer!==S.me)&&!(t.type==='out'&&t.share==='p'&&t.payer!==S.me);
+const vis=t=>!(S.cfg.privateIncome&&t.type==='in'&&t.payer!==S.me)&&!(t.type==='out'&&t.share==='p'&&(t.payer!==S.me||SO()));
 const monthTx=(m,f='all')=>S.tx.filter(t=>ym(t.date)===m&&vis(t)&&pass(t,f));
 const outs=a=>a.filter(t=>t.type==='out');
 
@@ -444,14 +446,14 @@ function vHome(){
   const tx=monthTx(m),out=outs(tx),spent=sum(out),inc=sum(tx.filter(t=>t.type==='in'));
   const prev=sum(outs(monthTx(addM(m,-1))));
   const {rows,tb,ts}=budgetStats(m);const p=pace(m);
-  let h=`<section class="card hero"><div class="lbl">${Number(m.slice(5))}月の支出</div><div class="big num">${yen(spent)}</div>
+  let h=`<section class="card hero"><div class="lbl">${Number(m.slice(5))}月の${SO()?'共有の':''}支出</div><div class="big num">${yen(spent)}</div>
     <div class="row"><span>収入 <b class="num">${yen(inc)}</b></span><span>収支 <b class="num">${yen(inc-spent)}</b></span>${prev?`<span>先月 <b class="num">${yen(prev)}</b></span>`:''}</div>`;
   if(tb){const r=ts/tb;const left=tb-ts;
     h+=`<div class="daily"><div><div class="lbl">予算の残り</div><div class="v num ${left<0?'over':''}">${yen(left)}</div></div>`;
     if(cur){const dl=daysIn(m)-(+td.slice(8))+1;h+=`<div style="text-align:right"><div class="lbl">今日から1日あたり</div><div class="v num ${left<0?'over':''}">${yen(Math.max(0,left)/dl)}</div></div>`}
     h+=`</div><div class="bar" title="予算消化"><i class="${r>1?'bad':r>p+.08?'warn':''}" style="width:${Math.min(100,r*100)}%"></i>${cur?`<s style="left:${p*100}%"></s>`:''}</div>`}
   h+='</section>';
-  if(spent>0){const parts=[['shared','共有',out.filter(t=>t.share==='s'),'#3B7BE8'],['mine',mname(S.me)+'の個人',out.filter(t=>t.share==='p'&&t.payer===S.me),'#2FA67F']].map(([k,l,a,c])=>({k,l,c,v:sum(a),n:a.length}));
+  if(spent>0&&!SO()){const parts=[['shared','共有',out.filter(t=>t.share==='s'),'#3B7BE8'],['mine',mname(S.me)+'の個人',out.filter(t=>t.share==='p'&&t.payer===S.me),'#2FA67F']].map(([k,l,a,c])=>({k,l,c,v:sum(a),n:a.length}));
     h+=`<section class="card"><h2>共有と個人</h2><div class="sp" role="img" aria-label="共有と個人の割合">${parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/spent*100}%;background:${p.c}"></i>`).join('')}</div>
     <div class="sp3" style="grid-template-columns:repeat(2,1fr)">${parts.map(p=>`<button data-act="goSplit" data-v="${p.k}"><small><span class="cdot" style="background:${p.c}"></span>${esc(p.k==='shared'?'共有':p.l.replace(/の個人$/,''))}</small><b class="num">${yen(p.v)}</b><em>${p.k==='shared'?'':'個人 · '}${Math.round(p.v/spent*100)}%</em></button>`).join('')}</div></section>`}
   const inbox=S.tx.filter(t=>t.type==='out'&&!t.cat&&vis(t));
@@ -489,7 +491,7 @@ function settleCard(m){
 
 function vList(){
   const m=S.month;let h=`<div class="seg" role="group"><button data-act="listMode" data-v="list" aria-pressed="${S.listMode==='list'}">リスト</button><button data-act="listMode" data-v="cal" aria-pressed="${S.listMode==='cal'}">カレンダー</button></div>
-  <div class="hscroll">${[['all','すべて'],['shared','共有'],['mine',mname(S.me)+'の個人']].map(([k,l])=>`<button class="chip" data-act="filter" data-v="${k}" aria-pressed="${S.filter===k}">${esc(l)} <b class="num">${yen(sum(outs(monthTx(m,k))))}</b></button>`).join('')}</div>`;
+  ${SO()?'':`<div class="hscroll">${[['all','すべて'],['shared','共有'],['mine',mname(S.me)+'の個人']].map(([k,l])=>`<button class="chip" data-act="filter" data-v="${k}" aria-pressed="${S.filter===k}">${esc(l)} <b class="num">${yen(sum(outs(monthTx(m,k))))}</b></button>`).join('')}</div>`}`;
   let tx=monthTx(m,S.filter);
   if(S.listMode==='cal'){
     const by={};outs(tx).forEach(t=>{by[t.date]=(by[t.date]||0)+t.amount});
@@ -522,7 +524,7 @@ function vStats(){
   const m=S.month,f=S.statF,pm=addM(m,-1);
   const tx=monthTx(m,f),out=outs(tx),total=sum(out),inc=sum(tx.filter(t=>t.type==='in'));
   const pout=outs(monthTx(pm,f)),ptotal=sum(pout);
-  let h=`<div class="seg">${[['all','全体'],['shared','共有'],['mine',mname(S.me)+'の個人']].map(([k,l])=>`<button data-act="statF" data-v="${k}" aria-pressed="${f===k}">${esc(l)}</button>`).join('')}</div>`;
+  let h=SO()?'':`<div class="seg">${[['all','全体'],['shared','共有'],['mine',mname(S.me)+'の個人']].map(([k,l])=>`<button data-act="statF" data-v="${k}" aria-pressed="${f===k}">${esc(l)}</button>`).join('')}</div>`;
   const diff=total-ptotal;
   h+=`<section class="card"><div class="kpis"><div><small>支出</small><b class="num">${yen(total)}</b></div><div><small>収入</small><b class="num">${yen(inc)}</b></div><div><small>先月比</small><b class="num ${diff>0?'up':'down'}">${ptotal?(diff>0?'+':'')+yen(diff):'—'}</b></div></div></section>`;
   // category
@@ -558,7 +560,7 @@ function vStats(){
    <div class="hint" style="text-align:left">貯蓄額（収入−支出）今月 <b class="num" style="color:var(--ink)">${yen(incs[5]-vals[5])}</b></div></section>`;
   // weekly review
   if(m===ym(today())){const d=new Date();const dow=(d.getDay()+6)%7;const ws=new Date(d);ws.setDate(d.getDate()-dow);const pws=new Date(ws);pws.setDate(ws.getDate()-7);
-    const a=ymd(ws),pa=ymd(pws);const tw=outs(S.tx.filter(t=>t.date>=a&&t.date<=today()&&pass(t,f)&&t.src!=='fixed'));const lw=outs(S.tx.filter(t=>t.date>=pa&&t.date<a&&pass(t,f)&&t.src!=='fixed'));
+    const a=ymd(ws),pa=ymd(pws);const tw=outs(S.tx.filter(t=>t.date>=a&&t.date<=today()&&vis(t)&&pass(t,f)&&t.src!=='fixed'));const lw=outs(S.tx.filter(t=>t.date>=pa&&t.date<a&&vis(t)&&pass(t,f)&&t.src!=='fixed'));
     const tc={};tw.forEach(t=>{tc[t.cat]=(tc[t.cat]||0)+t.amount});const top=Object.keys(tc).sort((x,y)=>tc[y]-tc[x])[0];
     h+=`<section class="card"><h2>今週のふりかえり<span style="font-weight:400">固定費をのぞく</span></h2><div class="kpis"><div><small>今週</small><b class="num">${yen(sum(tw))}</b></div><div><small>先週</small><b class="num">${yen(sum(lw))}</b></div><div><small>いちばん使った</small><b>${top?esc((cat(top)||{name:'未分類'}).name):'—'}</b></div></div></section>`}
   // breakdowns
@@ -577,24 +579,25 @@ function vSet(){
   let h=`<section class="card"><h2>ふたり</h2><div class="stack">
     <div class="grid2"><label class="field">1人目<input id="mA" value="${esc(mname('a'))}" data-act="mname" data-id="a"></label><label class="field">2人目<input id="mB" value="${esc(mname('b'))}" data-act="mname" data-id="b"></label></div>
     <label class="field">共有の支出の負担割合　<b class="num" id="ratioT" style="color:var(--ink)">${esc(mname('a'))} ${c.ratio} : ${100-c.ratio} ${esc(mname('b'))}</b><input type="range" id="ratio" min="0" max="100" step="5" value="${c.ratio}" data-act="ratio" style="padding:0;background:none;border:0"></label>
-    <div class="set"><div class="r"><span>収入は本人だけに表示<small>給与などの収入は、記録した人の端末にだけ表示されます。精算や共有の集計には影響しません</small></span><button class="toggle" data-act="privInc" aria-pressed="${!!c.privateIncome}" aria-label="収入は本人だけに表示"></button></div></div>
+    <div class="set"><div class="r"><span>収入は本人だけに表示<small>給与などの収入は、記録した人の端末にだけ表示されます。精算や共有の集計には影響しません</small></span><button class="toggle" data-act="privInc" aria-pressed="${!!c.privateIncome}" aria-label="収入は本人だけに表示"></button></div>
+      <div class="r"><span>共有の支出だけ表示<small>個人の支出は画面にも集計にも出しません。オフにすると、個人の支出も記録・表示できます（これまでの記録は残っています）</small></span><button class="toggle" data-act="sharedOnly" aria-pressed="${!!c.sharedOnly}" aria-label="共有の支出だけ表示"></button></div></div>
     <div class="field">この端末を使う人<div class="seg">${['a','b'].map(id=>`<button data-act="me" data-v="${id}" aria-pressed="${S.me===id}">${esc(mname(id))}</button>`).join('')}</div></div>
   </div></section>`;
   h+=`<section class="card"><h2>表示</h2><div class="seg">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,l])=>`<button data-act="theme" data-v="${k}" aria-pressed="${S.theme===k}">${l}</button>`).join('')}</div><p class="help" style="margin:8px 0 0">「自動」はiPhoneの外観の設定（ライト／ダーク）に合わせます。この端末だけの設定です。</p></section>`;
   h+=`<section class="card"><h2>入力</h2><div class="set"><div class="r"><span>カテゴリを選んだら保存<small>金額を打ってカテゴリをタップした時点で記録します</small></span><button class="toggle" data-act="quick" aria-pressed="${S.quick}" aria-label="カテゴリを選んだら保存"></button></div>
-    <div class="r"><span>ショートカットからの記録<small>共有／個人を指定しなかったときの扱い</small></span><div class="seg" style="width:9em"><button data-act="defShare" data-v="s" aria-pressed="${c.defaultShare==='s'}">共有</button><button data-act="defShare" data-v="p" aria-pressed="${c.defaultShare==='p'}">個人</button></div></div></div></section>`;
+    <div class="r"><span>ショートカットからの記録<small>${c.sharedOnly?'カード通知メールも含みます。「個人」にすると、下の店名ルールで共有にした店以外は表示されません':'共有／個人を指定しなかったときの扱い'}</small></span><div class="seg" style="width:9em"><button data-act="defShare" data-v="s" aria-pressed="${c.defaultShare==='s'}">共有</button><button data-act="defShare" data-v="p" aria-pressed="${c.defaultShare==='p'}">個人</button></div></div></div></section>`;
   h+=`<section class="card"><h2>カテゴリと月の予算<button data-act="catEdit" data-id="">追加</button></h2><div class="set">${outC.map(x=>`<div class="r"><span class="cdot" style="background:${x.color}"></span><button style="flex:1;text-align:left;min-width:0" data-act="catEdit" data-id="${x.id}">${esc(x.name)}</button><input class="bdg" inputmode="numeric" placeholder="予算なし" value="${x.budget||''}" data-act="budget" data-id="${x.id}" aria-label="${esc(x.name)}の予算"></div>`).join('')}
    <div class="r"><span><small>予算の合計</small></span><b class="num">${yen(sum(outC.map(x=>({amount:+x.budget||0}))))}</b></div></div>
    <h2 style="margin-top:14px">収入カテゴリ<button data-act="catEdit" data-id="" data-type="in">追加</button></h2><div class="chips">${inC.map(x=>`<button class="chip" data-act="catEdit" data-id="${x.id}"><span class="cdot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div></section>`;
   const fxT=sum(c.fixed.filter(f=>f.active).map(f=>({amount:f.amount})));
-  h+=`<section class="card"><h2>固定費（毎月 自動で記録）<button data-act="fxEdit" data-id="">追加</button></h2><div class="set">${c.fixed.map(f=>{const cc=cat(f.cat)||{color:'#888',name:''};return `<button class="r" style="width:100%;text-align:left" data-act="fxEdit" data-id="${f.id}"><span class="cdot" style="background:${cc.color}"></span><span>${esc(f.name)}${f.active?'':' <span class="pill p">停止中</span>'}<small>毎月${f.day}日 · ${esc(cc.name)} · ${esc(f.method||'')} · ${esc(mname(f.payer))} · ${f.share==='s'?'共有':'個人'}</small></span><b class="num">${yen(f.amount)}</b></button>`}).join('')||'<div class="empty">家賃・サブスク・保険などを登録すると、毎月の指定日に自動で記録されます。</div>'}
+  h+=`<section class="card"><h2>固定費（毎月 自動で記録）<button data-act="fxEdit" data-id="">追加</button></h2><div class="set">${c.fixed.map(f=>{const cc=cat(f.cat)||{color:'#888',name:''};return `<button class="r" style="width:100%;text-align:left" data-act="fxEdit" data-id="${f.id}"><span class="cdot" style="background:${cc.color}"></span><span>${esc(f.name)}${f.active?'':' <span class="pill p">停止中</span>'}<small>毎月${f.day}日 · ${esc(cc.name)} · ${esc(f.method||'')} · ${esc(mname(f.payer))} · ${f.share==='s'?'共有':(c.sharedOnly?'個人（表示しない）':'個人')}</small></span><b class="num">${yen(f.amount)}</b></button>`}).join('')||'<div class="empty">家賃・サブスク・保険などを登録すると、毎月の指定日に自動で記録されます。</div>'}
    ${c.fixed.length?`<div class="r"><span><small>月の固定費</small></span><b class="num">${yen(fxT)}</b></div>`:''}</div></section>`;
   h+=`<section class="card"><h2>中身が分からない店</h2><p class="help" style="margin:0 0 8px">ここに登録した店は、自動では分類せず「未分類」に回します。ホームの未分類から、カテゴリを選ぶか「分割」で中身ごとに分けられます。</p><div class="chips">${c.askStores.map((x,i)=>`<button class="chip" data-act="delAsk" data-i="${i}" aria-label="${esc(x)}を削除">${esc(x)} <span style="color:var(--sub)">×</span></button>`).join('')}</div><div style="display:flex;gap:8px;margin-top:10px"><input id="askKw" placeholder="店名の一部（例：無印）"><button class="btn sm" data-act="addAsk">追加</button></div></section>`;
   h+=`<section class="card"><h2>先払い・予約の店</h2><p class="help" style="margin:0 0 8px">ここに登録した店の記録には「仮」が付きます。ホテル・航空券・チケットなど、通知はすぐ来ても引き落としが利用月になる、または取り消されることがある店です。記録をタップして、いつの支出にするか決めてください。</p><div class="chips">${c.prepaid.map((x,i)=>`<button class="chip" data-act="delPre" data-i="${i}" aria-label="${esc(x)}を削除">${esc(x)} <span style="color:var(--sub)">×</span></button>`).join('')}</div><div style="display:flex;gap:8px;margin-top:10px"><input id="preKw" placeholder="店名の一部（例：じゃらん）"><button class="btn sm" data-act="addPre">追加</button></div></section>`;
   h+=`<section class="card"><h2>カード通知メールの取り込み</h2><p class="help" style="margin:0 0 8px">三井住友カードの利用通知メールから、数分おきに自動で記録します（返品は元の記録を打ち消します）。いますぐ反映したいときは、下のボタンを押してください。</p><button class="btn sm ghost" data-act="mailNow">いま取り込む</button></section>`;
   h+=`<section class="card"><h2>支払方法</h2><div class="chips">${c.methods.map((x,i)=>`<button class="chip" data-act="delMethod" data-i="${i}" aria-label="${esc(x)}を削除">${esc(x)} <span style="color:var(--sub)">×</span></button>`).join('')}</div>
    <div style="display:flex;gap:8px;margin-top:10px"><input id="newMethod" placeholder="例：楽天カード"><button class="btn sm" data-act="addMethod">追加</button></div></section>`;
-  h+=`<section class="card"><h2>店名で自動分類</h2><p class="help" style="margin:0 0 8px">ショートカットやApple Payから届いた記録は、店名にこの言葉が入っていると自動でカテゴリが付きます。右のボタンで、その店を「共有」「個人」のどちらで記録するかも決められます（「初期値」は、上の「ショートカットからの記録」の設定に従います）。未分類を手で分類すると自動で追加されます。</p><div class="set">${c.rules.map((r,i)=>{const cc=cat(r.cat)||{name:'?',color:'#888'};return `<div class="r"><span>${esc(r.kw)}<small>→ ${esc(cc.name)}</small></span><button class="chip" data-act="ruleShare" data-i="${i}" aria-label="共有か個人かを切り替え">${r.share==='s'?'共有':r.share==='p'?'個人':'初期値'}</button><button class="iconbtn" data-act="delRule" data-i="${i}" aria-label="削除">×</button></div>`}).join('')}</div>
+  h+=`<section class="card"><h2>店名で自動分類</h2><p class="help" style="margin:0 0 8px">ショートカットやApple Payから届いた記録は、店名にこの言葉が入っていると自動でカテゴリが付きます。右のボタンで、その店を「共有」「個人」のどちらで記録するかも決められます（「初期値」は、上の「ショートカットからの記録」の設定に従います）。未分類を手で分類すると自動で追加されます。${c.sharedOnly?'いまは共有だけ表示なので、「個人」にした店の記録は表示されません。':''}</p><div class="set">${c.rules.map((r,i)=>{const cc=cat(r.cat)||{name:'?',color:'#888'};return `<div class="r"><span>${esc(r.kw)}<small>→ ${esc(cc.name)}</small></span><button class="chip" data-act="ruleShare" data-i="${i}" aria-label="共有か個人かを切り替え">${r.share==='s'?'共有':r.share==='p'?'個人':'初期値'}</button><button class="iconbtn" data-act="delRule" data-i="${i}" aria-label="削除">×</button></div>`}).join('')}</div>
    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="ruleKw" placeholder="店名の一部" style="flex:1 1 100%"><select id="ruleCat" style="flex:1;min-width:0">${outC.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><select id="ruleShare" style="width:7.5em"><option value="">初期値</option><option value="s">共有</option><option value="p">個人</option></select><button class="btn sm" data-act="addRule">追加</button></div></section>`;
   h+=`<section class="card" id="setup"><h2>データ連携（ふたりで同期）</h2><div class="stack">
     <label class="field">GAS ウェブアプリのURL<input id="gUrl" value="${esc(g.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
@@ -613,12 +616,12 @@ function freq(type,days){const lim=ymd(new Date(Date.now()-days*864e5));const n=
 function topCats(type,k){const n=freq(type,60);const cs=S.cfg.categories.filter(c=>c.type===type);
   return cs.slice().sort((a,b)=>(n[b.id]||0)-(n[a.id]||0)||cs.indexOf(a)-cs.indexOf(b)).slice(0,k||cs.length)}
 function templates(){const lim=ymd(new Date(Date.now()-90*864e5));const n={};
-  S.tx.forEach(t=>{if(t.type!=='out'||t.date<lim||!t.cat||t.src==='fixed')return;const k=[t.cat,t.amount,t.method,t.store,t.share].join('|');n[k]=(n[k]||0)+1});
+  S.tx.forEach(t=>{if(t.type!=='out'||t.date<lim||!t.cat||t.src==='fixed'||!vis(t))return;const k=[t.cat,t.amount,t.method,t.store,t.share].join('|');n[k]=(n[k]||0)+1});
   return Object.keys(n).filter(k=>n[k]>=2).sort((a,b)=>n[b]-n[a]).slice(0,5).map(k=>{const[c,a,me,st,sh]=k.split('|');return{cat:c,amount:+a,method:me,store:st,share:sh}})}
 function openSheet(t,pre){
   const last=LS.get('last',{});
   F=t?Object.assign({},t,{expr:String(Math.abs(t.amount)),neg:t.amount<0,edit:true,tags:(t.tags||[]).join(', '),more:!!(t.store||t.memo||(t.tags||[]).length)})
-     :Object.assign({id:uid(),date:today(),type:'out',expr:'',cat:'',method:last.method||S.cfg.methods[0]||'',payer:S.me,share:last.share||'s',store:'',memo:'',tags:'',src:'app',edit:false,more:false},pre||{});
+     :Object.assign({id:uid(),date:today(),type:'out',expr:'',cat:'',method:last.method||S.cfg.methods[0]||'',payer:S.me,share:SO()?'s':(last.share||'s'),store:'',memo:'',tags:'',src:'app',edit:false,more:false},pre||{});
   renderSheet();$('#sheet').classList.add('on');$('#scrim').classList.add('on');
 }
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');F=null}
@@ -634,13 +637,13 @@ function renderSheet(){
   <div class="amt"><span class="expr">${/[+−]/.test(F.expr)?esc(F.expr):''}</span><span class="v num ${v?'':'zero'}">${yen(v)}</span></div>`;
   if(tpls.length)h+=`<div class="tpl">${tpls.map((t,i)=>{const c=cat(t.cat)||{};return `<button data-act="tpl" data-i="${i}"><b>${yen(t.amount)}</b>${esc(t.store||c.name)} · ${esc(t.method)}</button>`}).join('')}</div>`;
   h+=F.type==='out'?`<div class="opts">${S.cfg.methods.map(m=>`<button class="chip" data-act="fmethod" data-v="${esc(m)}" aria-pressed="${F.method===m}">${esc(m)}</button>`).join('')}</div>`:'';
-  h+=`<div class="who2">${F.type==='in'&&S.cfg.privateIncome?`<span class="chip" aria-pressed="true">${esc(mname(S.me))}だけに表示</span>`:`<div class="seg" role="group" aria-label="払った人">${['a','b'].map(id=>`<button data-act="fpayer" data-v="${id}" aria-pressed="${F.payer===id}">${esc(mname(id))}</button>`).join('')}</div>`}${F.type==='out'?`<div class="seg" role="group" aria-label="共有か個人か">${[['s','共有'],['p','個人']].map(([k,l])=>`<button data-act="fshare" data-v="${k}" aria-pressed="${F.share===k}">${l}</button>`).join('')}</div>`:''}</div>
+  h+=`<div class="who2">${F.type==='in'&&S.cfg.privateIncome?`<span class="chip" aria-pressed="true">${esc(mname(S.me))}だけに表示</span>`:`<div class="seg" role="group" aria-label="払った人">${['a','b'].map(id=>`<button data-act="fpayer" data-v="${id}" aria-pressed="${F.payer===id}">${esc(mname(id))}</button>`).join('')}</div>`}${F.type==='out'&&!SO()?`<div class="seg" role="group" aria-label="共有か個人か">${[['s','共有'],['p','個人']].map(([k,l])=>`<button data-act="fshare" data-v="${k}" aria-pressed="${F.share===k}">${l}</button>`).join('')}</div>`:''}</div>
   <div class="cats">${cats.map(c=>`<button class="cat" data-act="fcat" data-v="${c.id}" aria-pressed="${F.cat===c.id}"><i style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}</div>`;
   h+=F.more?`<div class="more"><div class="grid2"><input id="fStore" placeholder="店名" value="${esc(F.store)}" data-act="fstore"><input id="fTags" placeholder="タグ（カンマ区切り）" value="${esc(F.tags)}" data-act="ftags"></div><input id="fMemo" placeholder="メモ" value="${esc(F.memo)}" data-act="fmemo"></div>`
     :'';
   if(F.edit&&F.tags.split(/[,、]/).map(s=>s.trim()).includes('仮'))
     h+=`<div class="tent"><b>仮の支出</b><span>いつの支出にしますか（引き落とし月・利用月など）</span><div class="trow"><input type="month" id="fMonth" value="${esc(ym(F.date))}" data-act="fmonth" aria-label="支出の月"><button class="btn sm" data-act="tentOk">この月で確定</button></div></div>`;
-  h+=`<div class="links">${F.more?'':`<button class="hint" data-act="fmore">店名・メモ・タグ</button>`}${F.type==='out'&&!F.neg?`<button class="hint" data-act="fsplit">分割する</button>`:''}</div>`;
+  h+=`<div class="links">${F.more?'':`<button class="hint" data-act="fmore">店名・メモ・タグ</button>`}${F.type==='out'&&!F.neg?`<button class="hint" data-act="fsplit">分割する</button>`:''}${SO()&&F.edit&&F.type==='out'?`<button class="hint" data-act="fpersonal">個人の支出なので外す</button>`:''}</div>`;
   h+=`<div class="keys">${['7','8','9','del','4','5','6','+','1','2','3','save','00','0','C'].map(k=>k==='save'?`<button class="save" data-act="fsave">${F.edit?'更新':'保存'}</button>`
      :k==='del'?`<button class="op" data-key="del" aria-label="1文字消す">⌫</button>`:k==='+'?`<button class="op" data-key="+">＋</button>`:k==='C'?`<button class="op" data-key="C">C</button>`:`<button data-key="${k}">${k}</button>`).join('')}</div>`;
   h+=F.edit?`<button class="btn danger" data-act="fdel">この記録を削除</button>`:(S.quick&&!F.edit?'<div class="hint">金額を入れてカテゴリをタップすると保存されます</div>':'');
@@ -715,8 +718,8 @@ function ibxDraw(){
   modal(`<h3>未分類を確認<small style="font-weight:400;color:var(--sub);font-size:13px"> ${Q.pos+1} / ${Q.ids.length}</small></h3>
   <div class="ibh"><div><b>${esc(t.store||'（店名なし）')}</b>${isAsk(t)?' <span class="pill">中身を確認</span>':''}<small>${t.date.slice(5).replace('-','/')} · ${esc(t.method)}</small></div><b class="num">${yen(t.amount)}</b></div>
   <div class="catg">${topCats('out').map(c=>`<button class="cat" data-act="qCat" data-cat="${c.id}"><i style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}</div>
-  <div class="who2"><div class="seg" role="group" aria-label="共有か個人か">${[['s','共有'],['p','個人']].map(([k,l])=>`<button data-act="qShare" data-v="${k}" aria-pressed="${Q.share===k}">${l}</button>`).join('')}</div></div>
-  <div class="acts"><button class="btn ghost sm" data-act="splitTx" data-id="${esc(t.id)}">分割</button><button class="btn ghost sm" data-act="qSkip">あとで</button><span style="flex:1"></span><button class="btn ghost" data-act="mClose">閉じる</button></div>`)}
+  ${SO()?'':`<div class="who2"><div class="seg" role="group" aria-label="共有か個人か">${[['s','共有'],['p','個人']].map(([k,l])=>`<button data-act="qShare" data-v="${k}" aria-pressed="${Q.share===k}">${l}</button>`).join('')}</div></div>`}
+  <div class="acts">${SO()?`<button class="btn ghost sm" data-act="qPersonal">個人なので外す</button>`:''}<button class="btn ghost sm" data-act="splitTx" data-id="${esc(t.id)}">分割</button><button class="btn ghost sm" data-act="qSkip">あとで</button><span style="flex:1"></span><button class="btn ghost" data-act="mClose">閉じる</button></div>`)}
 const nextColor=()=>{const used=new Set(S.cfg.categories.map(c=>c.color));return PALETTE.find(p=>!used.has(p))||PALETTE[S.cfg.categories.length%PALETTE.length]};
 function catModal(id,type){
   const c=id?cat(id):{id:'c'+uid(),name:'',color:nextColor(),type:type||'out',budget:0,isNew:true};M=Object.assign({},c);
@@ -736,7 +739,7 @@ function fxModal(id){
    <label class="field">毎月の日<select id="xDay">${Array.from({length:31},(_,i)=>`<option ${i+1==M.day?'selected':''} value="${i+1}">${i+1}日${i===30?'（月末）':''}</option>`).join('')}</select></label></div>
    <div class="grid2"><label class="field">支払方法<select id="xMethod">${S.cfg.methods.map(m=>`<option ${m===M.method?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
    <label class="field">払う人<select id="xPayer">${['a','b'].map(p=>`<option value="${p}" ${p===M.payer?'selected':''}>${esc(mname(p))}</option>`).join('')}</select></label></div>
-   <div class="field">区分<div class="seg"><button data-act="xShare" data-v="s" aria-pressed="${M.share==='s'}">共有</button><button data-act="xShare" data-v="p" aria-pressed="${M.share==='p'}">個人</button></div></div>
+   ${SO()&&M.share!=='p'?'':`<div class="field">区分<div class="seg"><button data-act="xShare" data-v="s" aria-pressed="${M.share==='s'}">共有</button><button data-act="xShare" data-v="p" aria-pressed="${M.share==='p'}">個人</button></div></div>`}
    <div class="set"><div class="r"><span>毎月自動で記録する</span><button class="toggle" data-act="xActive" aria-pressed="${!!M.active}" aria-label="有効"></button></div></div>
    <div class="acts">${id?'<button class="btn danger sm" data-act="fxDel">削除</button>':''}<span style="flex:1"></span><button class="btn ghost" data-act="mClose">やめる</button><button class="btn" data-act="fxSave">保存</button></div>
    <div class="hint">今月の指定日を過ぎていれば、保存した時点で今月分も記録されます</div>`);
@@ -777,6 +780,9 @@ document.addEventListener('click',e=>{
     case 'statF':S.statF=d.v;render();break;
     case 'statCat':S.statCat=(d.v&&S.statCat!==d.v)?d.v:null;render();break;
     case 'me':S.me=d.v;LS.set('me',d.v);render();if(remote())pull();break;
+    case 'sharedOnly':S.cfg.sharedOnly=!S.cfg.sharedOnly;S.filter='all';S.statF='all';saveCfg(true);render();toast(S.cfg.sharedOnly?'共有の支出だけ表示します':'個人の支出も表示します');break;
+    case 'fpersonal':{if(!F||!F.edit)break;const t=S.tx.find(x=>x.id===F.id);if(!t)break;const prev=t.share;t.share='p';updTx(t);closeSheet();render();toast('個人の支出として外しました',()=>{t.share=prev;updTx(t);render()});break}
+    case 'qPersonal':{const t=S.tx.find(x=>x.id===Q.cur);if(!t)break;t.share='p';updTx(t);Q.pos++;render();ibxDraw();break}
     case 'privInc':S.cfg.privateIncome=!S.cfg.privateIncome;saveCfg(true);render();if(remote())setTimeout(pull,800);break;
     case 'theme':S.theme=d.v;LS.set('theme',d.v);applyTheme();render();break;
     case 'quick':S.quick=!S.quick;LS.set('quick',S.quick);render();break;
@@ -819,7 +825,7 @@ document.addEventListener('click',e=>{
     case 'ibxOpen':ibxOpen();break;
     case 'qShare':Q.share=d.v;ibxDraw();break;
     case 'qSkip':Q.pos++;ibxDraw();break;
-    case 'qCat':{const t=S.tx.find(x=>x.id===Q.cur);if(!t)break;t.cat=d.cat;t.share=Q.share||t.share;updTx(t);const learned=learnRule(t);Q.pos++;render();
+    case 'qCat':{const t=S.tx.find(x=>x.id===Q.cur);if(!t)break;t.cat=d.cat;t.share=SO()?'s':(Q.share||t.share);updTx(t);const learned=learnRule(t);Q.pos++;render();
       toast(learned?`次から「${t.store}」は${cat(d.cat).name}に自動で分類します`:'分類しました');ibxDraw();break}
     case 'splitTx':{const t=S.tx.find(x=>x.id===d.id);if(t){openSheet(t);splitModal()}break}
     case 'sAdd':if(M.rows.length<6){M.rows.push({cat:'',amount:''});drawSplit()}break;
