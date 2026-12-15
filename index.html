@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#EEF3F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12161B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#2F5D4E" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C382E" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="家計簿">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>ふたりの家計簿</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Azeret+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Montserrat:wght@500;600;700&display=swap">
 <style>
 /* Layout: one-thumb app — sticky month bar, scrolling cards, fixed tab bar with a raised record button, bottom sheet for input */
 :root{
@@ -253,6 +253,127 @@ svg text{fill:var(--sub);font-family:var(--f-num);font-size:10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
+<style>
+/* ===== skin: 深い緑の帯＋生成りの紙、線画（Gym Log / Bean Cellar と同じ作り） ===== */
+:root{
+  --bg:#F5F1E8; --surface:#FFFFFF; --surface2:#F1ECE1; --ink:#1E2723; --sub:#68726C; --line:#E5DFD3;
+  --ai:#2F5D4E; --ai-soft:#E2ECE6; --on-ai:#FFFFFF; --rec-shadow:rgba(47,93,78,.34);
+  --band:#2F5D4E; --band-ink:#F7F3EA; --band-sub:rgba(247,243,234,.74); --band-line:rgba(247,243,234,.22); --hl:#F2A65E;
+  --good:#2B8A63; --warn:#C08516; --bad:#C9452E; --inc:#2B8A63;
+  --shadow:0 1px 2px rgba(30,39,35,.05),0 6px 18px rgba(30,39,35,.05);
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  --f-num:"Montserrat","Hiragino Sans",system-ui,sans-serif;
+  --r:18px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111614; --surface:#19201D; --surface2:#232B27; --ink:#E9EEEA; --sub:#9AA59F; --line:#2D3632;
+  --ai:#8CCBB1; --ai-soft:#21342C; --on-ai:#0F1513; --rec-shadow:rgba(0,0,0,.45);
+  --band:#1C382E; --band-ink:#EEF3EF; --band-sub:rgba(238,243,239,.7); --band-line:rgba(238,243,239,.18); --hl:#F2B06D;
+  --good:#5CC79A; --warn:#E2AC43; --bad:#FF7A59; --inc:#5CC79A; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111614; --surface:#19201D; --surface2:#232B27; --ink:#E9EEEA; --sub:#9AA59F; --line:#2D3632;
+  --ai:#8CCBB1; --ai-soft:#21342C; --on-ai:#0F1513; --rec-shadow:rgba(0,0,0,.45);
+  --band:#1C382E; --band-ink:#EEF3EF; --band-sub:rgba(238,243,239,.7); --band-line:rgba(238,243,239,.18); --hl:#F2B06D;
+  --good:#5CC79A; --warn:#E2AC43; --bad:#FF7A59; --inc:#5CC79A; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+
+body::before{background:var(--band)}
+.num{font-family:var(--f-num);font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums lining-nums}
+
+/* 上の帯：ヘッダー・お知らせ・帯は画面の端まで同じ緑でつなげる */
+.top,#banner:not(:empty),.band{background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+.top{color:var(--band-ink);padding-block:8px}
+.top .iconbtn{color:var(--band-ink)}
+.top .iconbtn:active{background:var(--band-line)}
+.month b{font-size:17px;letter-spacing:.02em}
+.sync{color:var(--band-ink);background:var(--band-line);border-radius:99px;padding:5px 10px 5px 9px}
+.sync .dot{background:var(--band-sub)}
+.sync[data-s="ok"] .dot{background:#9BE3BF}
+#banner:not(:empty){padding-bottom:4px}
+.banner{background:var(--band-line);color:var(--band-ink);margin:0;font-size:12.5px;padding:10px 16px}
+.banner button{color:var(--hl)}
+
+.band{position:relative;color:var(--band-ink);padding:2px 0 44px;overflow:visible}
+.band .art{position:absolute;right:-4px;pointer-events:none;color:var(--band-ink)}
+.band .art svg{display:block;width:100%;height:auto}
+.band-home .art{top:2px;right:12px;width:124px}
+.band-sub .art{bottom:38px;right:12px;width:112px}
+.band .bt{padding:6px 16px 0;min-height:86px}
+.band .bt b{display:block;font-family:var(--f-num);font-size:30px;font-weight:700;letter-spacing:.01em;line-height:1.1}
+.band .bt small{display:block;color:var(--band-sub);font-size:12.5px;margin-top:4px;letter-spacing:.06em}
+.band + *{position:relative;margin-top:-34px}
+.band + .seg{background:var(--surface);box-shadow:var(--shadow)}
+
+/* ホームの今月の支出は帯の上に直接のせる */
+.band .hero{background:none;box-shadow:none;border:0;padding:4px 16px 0;border-radius:0;color:var(--band-ink)}
+.band .hero .lbl{color:var(--band-sub);font-size:12.5px;letter-spacing:.04em}
+.band .hero .big{font-size:36px;font-weight:700;margin:4px 0 6px;max-width:calc(100% - 120px)}
+.band .hero .row{color:var(--band-sub);gap:4px 14px;font-size:12.5px;max-width:calc(100% - 120px)}
+.band .hero .row b{color:var(--band-ink)}
+.band .hero .daily{border-top:1px dashed var(--band-line);margin-top:14px;padding-top:12px}
+.band .hero .daily .v{font-size:22px}
+.band .hero .over{color:#FFB4A3!important}
+.band .hero .bar{background:var(--band-line);height:7px}
+.band .hero .bar>i{background:var(--hl)}
+.band .hero .bar>i.warn{background:#F7CE6B} .band .hero .bar>i.bad{background:#FF8E76}
+.band .hero .bar>s{background:var(--band-ink);opacity:.6}
+
+/* カード：白い札。見出しは小さく、色は少なく */
+.view{gap:14px}
+.card{border-radius:var(--r);padding:16px 16px 14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card h2{font-size:12.5px;letter-spacing:.08em;color:var(--sub)}
+.card h2 a,.card h2 button{color:var(--ai);font-weight:700}
+.inbox{border:1.5px solid var(--hl);background:linear-gradient(0deg,var(--surface),var(--surface)) padding-box}
+.inbox h2{color:var(--ink);justify-content:flex-start}
+.inbox h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hl);margin-right:6px;vertical-align:1px}
+.settle .who{font-size:18px}
+.settle .who .num{color:var(--ai)}
+.cdot{border-radius:50%;width:9px;height:9px}
+.bar{height:7px}
+.bud .h{font-size:13.5px}
+
+/* 記録の行：色は薄い地に色文字で */
+.tx{padding:12px 0}
+.tx .ic{--c:#8B95A5;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,var(--c) 15%,var(--surface));color:var(--c);font-size:13px}
+.tx .a{font-size:15px}
+.so .pill.sh{display:none}
+.pill{font-weight:700}
+.pill.me{background:var(--ai-soft);color:var(--ai)}
+.dayh{color:var(--sub);letter-spacing:.04em}
+
+/* ボタン・切替・チップ */
+.btn{border-radius:14px}
+.btn.ghost{background:var(--surface2)}
+.seg{border-radius:13px;background:var(--surface2)}
+.seg button{border-radius:10px}
+.chip{border-color:var(--line)}
+.chip[aria-pressed="true"]{background:var(--ai);border-color:var(--ai)}
+.kpis div{border-radius:12px}
+.kpis b{font-size:16px}
+.cal button{border-radius:11px}
+.cal button.today{outline:2px solid var(--hl);outline-offset:-2px}
+input,select,textarea{border-radius:12px}
+
+/* 下のタブ */
+.tabs{background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tabs button{font-size:10.5px;letter-spacing:.04em}
+.tabs button[aria-current="page"]{color:var(--ai)}
+.tabs button[aria-current="page"] svg{stroke-width:2.2}
+.tabs .rec{border-radius:22px;background:var(--band);color:var(--band-ink);box-shadow:0 6px 18px var(--rec-shadow),inset 0 0 0 2px var(--hl)}
+
+/* 記録シート */
+.sheet{border-radius:24px 24px 0 0}
+.amt .v{font-weight:700;font-size:42px}
+.cat{border-radius:14px}
+.cat i{border-radius:50%;width:20px;height:20px}
+.cat[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-soft)}
+.catg .cat i{border-radius:50%}
+.keys button{border-radius:14px;font-weight:600}
+.keys .save{background:var(--band);color:var(--band-ink)}
+.tpl button{border-style:solid;background:var(--surface2);border-color:transparent}
+.modal .box{border-radius:22px}
+.toast{border-radius:14px}
+
+</style>
 </head><body>
 
 <div class="wrap">
@@ -269,11 +390,11 @@ svg text{fill:var(--sub);font-family:var(--f-num);font-size:10px}
 </div>
 
 <nav class="tabs" aria-label="メニュー">
-  <button data-tab="home" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>ホーム</button>
-  <button data-tab="list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>履歴</button>
-  <button class="rec" data-act="openAdd" aria-label="記録する"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button data-tab="stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>分析</button>
-  <button data-tab="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+  <button data-tab="home" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M12 17.2c-2-1.4-3.3-2.5-3.3-3.8a1.65 1.65 0 0 1 3.3-.6a1.65 1.65 0 0 1 3.3.6c0 1.3-1.3 2.4-3.3 3.8z"/></svg>ホーム</button>
+  <button data-tab="list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>履歴</button>
+  <button class="rec" data-act="openAdd" aria-label="記録する"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-tab="stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1 1 8.5 3.7"/></svg>分析</button>
+  <button data-tab="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>設定</button>
 </nav>
 
 <div class="scrim" id="scrim" data-act="closeSheet"></div>
@@ -431,7 +552,7 @@ function txRow(t){
   const auto=t.src==='fixed'?' · 固定費':(t.src==='applepay'||t.src==='mail')?' · 自動':'';
   const tent=(t.tags||[]).includes('仮')?'<span class="pill t">仮</span>':'';
   const neg=t.amount<0?'<span class="pill p">返金</span>':'';
-  return `<button class="tx" data-act="edit" data-id="${esc(t.id)}"><span class="ic" style="background:${t.type==='settle'?'#6B7A8F':c.color}">${esc((t.type==='settle'?'精':c.name).slice(0,1))}</span>
+  return `<button class="tx" data-act="edit" data-id="${esc(t.id)}"><span class="ic" style="--c:${t.type==='settle'?'#6B7A8F':c.color}">${esc((t.type==='settle'?'精':c.name).slice(0,1))}</span>
   <span class="m"><b class="tt"><span class="tn">${esc(title)}</span>${tag}${tent}${neg}</b><small>${esc(meta+auto)}</small></span>
   <span class="a num ${t.type==='in'?'in':''}">${t.type==='in'?'+':''}${yen(t.amount)}</span></button>`;
 }
@@ -887,8 +1008,68 @@ function applyTheme(){const r=document.documentElement,t=S.theme;
   else if(r.dataset.kbTheme){r.removeAttribute('data-theme');delete r.dataset.kbTheme}
   let dark=t==='dark';if(t!=='light'&&t!=='dark'){try{dark=matchMedia('(prefers-color-scheme: dark)').matches}catch(e){}}
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.remove());
-  const m=document.createElement('meta');m.name='theme-color';m.content=dark?'#12161B':'#EEF3F6';document.head.appendChild(m)}
+  const m=document.createElement('meta');m.name='theme-color';m.content=dark?'#1C382E':'#2F5D4E';document.head.appendChild(m)}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='auto')applyTheme()})}catch(e){}
+
+/* ========== skin: 帯と線画（見た目だけ。データと機能には触らない） ========== */
+const ART=(()=>{
+  const S='fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  const W='fill="var(--hl)" stroke="none"';
+  return {
+  // ふたりの家：屋根にハート、灯りのついた窓、玄関、鉢植え、湯気の立つマグ2つ、¥のコイン
+  home:`<svg viewBox="0 0 160 112" aria-hidden="true">
+    <rect x="47" y="57" width="10" height="10" ${W} opacity=".85"/><rect x="85" y="57" width="10" height="10" ${W} opacity=".85"/>
+    <path d="M71 41c-4.2-3-7-5.2-7-8a3.4 3.4 0 0 1 7-1.3a3.4 3.4 0 0 1 7 1.3c0 2.8-2.8 5-7 8z" ${W}/>
+    <g ${S}>
+    <path d="M8 94h146" opacity=".55"/>
+    <path d="M40 46v48h62V46"/><path d="M33 50 71 17l38 33"/><path d="M89 30V18h8v19"/>
+    <rect x="64" y="66" width="15" height="28" rx="2"/><path d="M75.5 81h.01"/>
+    <rect x="46" y="56" width="12" height="12" rx="1.5"/><rect x="84" y="56" width="12" height="12" rx="1.5"/>
+    <path d="M52 56v12M46 62h12M90 56v12M84 62h12" opacity=".6"/>
+    <path d="M14 82h14l-2 12H16z"/><path d="M21 82c-6-6-6-15 0-21c6 6 6 15 0 21z"/><path d="M21 76c-7-1-11-6-12-11c6 0 10 4 12 11"/>
+    <path d="M113 76h13v14a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4z"/><path d="M126 79a4.5 4.5 0 0 1 0 9"/>
+    <path d="M134 76h13v14a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4z"/><path d="M147 79a4.5 4.5 0 0 1 0 9"/>
+    <path d="M118 71c-2.5-3 2.5-5 0-9M140 71c-2.5-3 2.5-5 0-9" opacity=".7"/>
+    <circle cx="138" cy="30" r="10"/><path d="M134 24.5l4 5 4-5M138 29.5v8M134.5 31.5h7M134.5 34.5h7"/>
+    <path d="M18 30v8M14 34h8M120 12v6M117 15h6" opacity=".6"/>
+    </g>
+  </svg>`,
+  // 履歴：ひらいたノートと鉛筆
+  list:`<svg viewBox="0 0 120 84" aria-hidden="true"><g ${S}>
+    <path d="M8 22c17-5 33-3 50 5v50c-17-8-33-10-50-5z"/><path d="M58 27c17-8 33-10 50-5v50c-17-5-33-3-50 5z"/>
+    <path d="M16 36c12-3 24-2 34 2M16 46c12-3 24-2 34 2M16 56c12-3 24-2 34 2M66 38c10-4 22-5 34-2M66 48c10-4 22-5 34-2" opacity=".6"/>
+    <path d="M78 70l22-30l6 4.5l-22 30z"/><path d="M78 70l-2 9l8-4.5"/><path d="M97 44l6 4.5" opacity=".6"/>
+    </g><path d="M66 58c10-4 16-4.6 22-4" fill="none" stroke="var(--hl)" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  // 分析：円グラフと棒
+  stats:`<svg viewBox="0 0 120 84" aria-hidden="true"><path d="M38 44V20a24 24 0 0 1 22.8 31.4z" ${W}/><g ${S}>
+    <circle cx="38" cy="44" r="24"/><path d="M38 44V20M38 44l22.8 7.4"/>
+    <path d="M74 70h40" opacity=".55"/><rect x="78" y="50" width="8" height="20" rx="1.5"/><rect x="91" y="38" width="8" height="32" rx="1.5"/><rect x="104" y="26" width="8" height="44" rx="1.5"/>
+    <path d="M78 34l12-9l10 5l12-12" opacity=".7"/><path d="M106 18h6v6" opacity=".7"/>
+    </g></svg>`,
+  // 設定：家のキーホルダーと鍵
+  set:`<svg viewBox="0 0 120 84" aria-hidden="true"><g ${S}>
+    <circle cx="34" cy="22" r="11"/><path d="M34 33v6"/>
+    <path d="M22 50l12-10l12 10v16H22z"/><path d="M31 66v-8h6v8"/>
+    <circle cx="66" cy="34" r="10"/><circle cx="66" cy="34" r="3.5"/><path d="M76 34h30M98 34v8M104 34v6M91 34v5"/>
+    <path d="M44 23c8 1 13 5 14 10" opacity=".6"/>
+    </g><path d="M34 54.5c-2.6-1.9-4.4-3.3-4.4-5a2.2 2.2 0 0 1 4.4-.8a2.2 2.2 0 0 1 4.4.8c0 1.7-1.8 3.1-4.4 5z" ${W}/></svg>`
+  };
+})();
+const BAND={list:['Records','履歴'],stats:['Insights','分析'],set:['Settings','設定']};
+function decorate(){
+  document.body.classList.toggle('so',SO());
+  const view=$('#main').firstElementChild;if(!view)return;
+  const band=document.createElement('div');
+  if(S.view==='home'){
+    band.className='band band-home';band.innerHTML=`<div class="art">${ART.home}</div>`;
+    const hero=view.querySelector('.hero');if(hero)band.appendChild(hero);
+  }else{
+    const t=BAND[S.view]||['',''];
+    band.className='band band-sub band-'+S.view;band.innerHTML=`<div class="bt"><b>${t[0]}</b><small>${t[1]}</small></div><div class="art">${ART[S.view]||''}</div>`;
+  }
+  view.prepend(band);
+}
+{const _render=render;render=function(){_render();decorate()}}
 
 /* ========== boot ========== */
 (function init(){
